@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limiting Factor</title>
+<meta name="description" content="A small research project: when you run many AI coding agents, what limits you?">
+<style>
+:root{--bg:#fbfaf7;--fg:#1c1b19;--mut:#6b6862;--line:#e3e0d8;--card:#fff;--acc:#2a78d6;--good:#14875e;--warn:#b47a00}
+@media (prefers-color-scheme:dark){:root{--bg:#141412;--fg:#ecebe6;--mut:#9d9a92;--line:#2e2d29;--card:#1c1c19;--acc:#6aa9f0;--good:#3fcf9a;--warn:#f0b63a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:46rem;margin:0 auto;padding:3rem 1rem 5rem}
+.kicker{font:600 .8rem/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin:.6rem 0 1rem;letter-spacing:-.02em}
+h2{font-size:1.35rem;margin:3rem 0 .6rem}
+.lede{font-size:1.15rem;color:var(--mut)}
+a{color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem;margin:1.5rem 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem}
+.tile b{display:block;font-size:1.7rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile span{font-size:.85rem;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:.6rem .7rem .6rem 0;border-bottom:1px solid var(--line)}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.v{font-weight:600;white-space:nowrap}.v.ok{color:var(--good)}.v.part{color:var(--warn)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto;font:.82rem/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+button{font:inherit;font-size:.9rem;padding:.45rem .9rem;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+.small{font-size:.88rem;color:var(--mut)}
+ol,ul{padding-left:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<div class="kicker">Research project · n = 1 so far</div>
+<h1>Limiting Factor</h1>
+<p class="lede">When you run many AI coding agents at once, what limits you? In the first case studied, it was not the agents. It was the person: acting as their memory, their gatekeeper and their tester.</p>
+
+<p>This project collects the same measurement from more people. You run one prompt on your own agent logs, it stays on your machine, and you share a one-page summary if you want to.</p>
+
+<h2>Case 1: six weeks, one developer</h2>
+<p>Every prompt typed into Claude Code, Codex and Conductor over six weeks, read and coded by agents, then checked by a separate sceptical reviewer.</p>
+<div class="tiles">
+  <div class="tile"><b>4,222</b><span>prompts in 529 sessions over 35 active days</span></div>
+  <div class="tile"><b>6</b><span>sessions prompted within the same hour, median</span></div>
+  <div class="tile"><b>58%</b><span>of visits to a session are a single prompt</span></div>
+  <div class="tile"><b>59 s</b><span>median gap between two prompts</span></div>
+  <div class="tile"><b>18%</b><span>of prompts are bare go-aheads: commit, push, merge, continue</span></div>
+  <div class="tile"><b>29%</b><span>of prompts go to a different session than the one before, within 2 minutes</span></div>
+</div>
+
+<h2>Five hypotheses</h2>
+<div class="scroll">
+<table>
+<tr><th>Hypothesis</th><th>Case 1</th><th>Evidence</th></tr>
+<tr><td><b>Tester.</b> The largest friction is catching wrong or unverified work.</td><td class="v ok">Confirmed</td><td>209 of 875 coded friction moments: 151 corrections, 58 checks on a "done" claim.</td></tr>
+<tr><td><b>Memory.</b> The state of the work lives in the person's head, not in the tools.</td><td class="v ok">Confirmed</td><td>223 moments: lost track, dropped follow-ups, sprawling sessions, asking for an outside tracker. 76 sessions were picked up again on a later day.</td></tr>
+<tr><td><b>Gatekeeper.</b> Most steps wait for the person to approve or carry something over.</td><td class="v ok">Confirmed</td><td>155 moments. The single word "commit" was typed 188 times.</td></tr>
+<tr><td><b>Collisions.</b> Parallel sessions get in each other's way in one working copy.</td><td class="v ok">Confirmed</td><td>67 moments, about half of them about checking out a change to look at it.</td></tr>
+<tr><td><b>Subagent chaos.</b> Fan-out makes conversations messy.</td><td class="v part">Partly</td><td>Rare but severe: 20 of the 90 sessions that used subagents.</td></tr>
+</table>
+</div>
+<p class="small">A sixth factor came up unasked: outside limits such as usage caps and broken CI forced a switch of tool or task 86 times.</p>
+
+<h2>Take part</h2>
+<ol>
+  <li>Paste the prompt below into Claude Code or Codex. It reads your local transcripts and shell history.</li>
+  <li>You get two files. <code>report.html</code> is for you. <code>share.md</code> is one page with no quotes, names or secrets.</li>
+  <li>Read <code>share.md</code>, then <a href="https://github.com/noxan/limiting-factor/issues/new?template=result.md">post it as an issue</a>. Issues are public.</li>
+</ol>
+<p><button id="copy">Copy prompt</button></p>
+<pre id="prompt">Do user research on me as a heavy user of AI coding agents. Problems only, no solutions.
+
+Data: my agent transcripts from the last 6 weeks (~/.claude/projects/*/*.jsonl,
+~/.codex/sessions and ~/.codex/history.jsonl, plus any other agent tools you find
+installed) and my shell history for the same period. Look only at prompts I typed;
+skip automated sessions and duplicates. Use cheaper subagents to read in chunks.
+Everything stays on this machine.
+
+1. Measure: prompts and sessions per day, how many sessions I prompt within the
+   same hour, share of visits that are a single prompt, median gap between prompts,
+   share of prompts that are bare go-aheads (commit, push, merge, continue, yes),
+   share of prompts that go to a different session than the one before within
+   2 minutes, sessions resumed after more than 2 hours, sessions with subagents,
+   and agents currently open and idle.
+2. Code every prompt that shows friction: lost track of state, follow-up dropped,
+   correcting the agent, distrust of "done" claims, routine approval, me relaying
+   between tools, working-copy or review trouble, waiting, subagent confusion,
+   tool switching. Also code what works well.
+3. Test these hypotheses against my data and say confirmed, partly or rejected:
+   a) Tester: the largest friction is catching wrong or unverified work.
+   b) Memory: state lives in my head, not in the tools.
+   c) Gatekeeper: most steps wait for my approval.
+   d) Collisions: parallel sessions collide in one working copy.
+   e) Subagent chaos: fan-out makes conversations messy.
+4. Have a separate sceptical reviewer recompute the numbers and attack the framing,
+   then revise.
+
+Output two files:
+- report.html: full findings with charts and verbatim quotes, for me only.
+- share.md: at most one page, for publication. Headline numbers from step 1, the
+  five hypotheses with verdicts and one line of evidence each, my top 3 problems
+  ranked, 3 things that work, which tools I use. No quotes, no repo, company,
+  customer or people names, no secrets.</pre>
+
+<h2>Results</h2>
+<p>One case so far. Submitted summaries are <a href="https://github.com/noxan/limiting-factor/issues?q=label%3Aresult">listed here</a> and will be compared on this page once there are a few.</p>
+
+<h2>Limits</h2>
+<ul>
+  <li>One person. Nothing here is a general claim yet.</li>
+  <li>The coding was done by language models. A sample of quotes was checked against the raw logs, but the counts are approximate.</li>
+  <li>The prompt names the hypotheses, which may bias what the agent finds. Remove step 3 for an unprimed run.</li>
+  <li>Only typed prompts are counted. Chats in web apps are not covered.</li>
+</ul>
+
+<p class="small"><a href="https://github.com/noxan/limiting-factor">Source on GitHub</a></p>
+</main>
+<script>
+document.getElementById('copy').onclick=e=>navigator.clipboard.writeText(document.getElementById('prompt').textContent).then(()=>e.target.textContent='Copied')
+</script>
+</body>
+</html>
