@@ -26,6 +26,7 @@ textarea{min-height:11rem;margin-top:1.2rem}
 input{margin-top:.6rem;font-family:inherit;font-size:.95rem}
 footer{padding:2rem 1rem 3rem;font-size:.8rem;color:var(--mut)}
 footer a{color:inherit}
+.small{font-size:.9rem;margin-top:1rem}.small a{color:var(--acc);text-decoration:none}
 </style>
 </head>
 <body>
@@ -33,7 +34,10 @@ footer a{color:inherit}
 <section>
   <div class="kicker">Limiting Factor</div>
   <h1>Your agents aren't slow. You are.</h1>
-  <p>One developer. Six weeks. 4,222 prompts, measured.</p>
+  <p>One developer. Six weeks. 3,740 prompts, measured.</p>
+  <p>Get your own numbers: one prompt, a short interview, a personal report.</p>
+  <button class="btn copy">Copy prompt</button>
+  <p class="small"><a href="#take-part">What it does</a> · 2 developers measured so far</p>
 </section>
 
 <section><div class="num">85%</div><div class="cap">of the time, the agent is waiting for you.</div></section>
@@ -47,11 +51,11 @@ footer a{color:inherit}
   <p>That's the job. The agents do the rest.</p>
 </section>
 
-<section>
+<section id="take-part">
   <h2>What are your numbers?</h2>
   <p>A short interview in your own words, then your own report. One prompt, a few minutes.</p>
   <p>The <a href="https://github.com/noxan/limiting-factor/blob/main/measure.py">script</a> is one file of plain Python. It reads only your agent logs, writes only to one folder, and makes no network calls. Your agent checks that before it runs it.</p>
-  <button class="btn" id="copy">Copy prompt</button>
+  <button class="btn copy">Copy prompt</button>
   <details><summary>Read it first</summary>
 <pre id="pr">Run the Limiting Factor study with me: a short interview about how I work with AI
 coding agents, then a personal report from my local agent logs. Nothing is sent
@@ -102,10 +106,10 @@ How to run it:
   <p><a href="https://github.com/noxan/limiting-factor/blob/main/RESEARCH.md">What we want to find out</a></p>
 </section>
 
-<footer>n = 1 so far. 85%: while the person is actively prompting, share of session time in which the agent has finished and waits for the next prompt. Numbers from <a href="https://github.com/noxan/limiting-factor/blob/main/measure.py">measure.py</a>. <a href="https://github.com/noxan/limiting-factor">Source</a></footer>
+<footer>2 participants so far; pooled results once 5 have taken part. The numbers above are from the first. 85%: while the person is actively prompting, share of session time in which the agent has finished and waits for the next prompt. Numbers from <a href="https://github.com/noxan/limiting-factor/blob/main/measure.py">measure.py</a>. <a href="https://github.com/noxan/limiting-factor">Source</a></footer>
 
 <script>
-copy.onclick = () => navigator.clipboard.writeText(pr.textContent).then(() => copy.textContent = 'Copied')
+document.querySelectorAll('.copy').forEach(b => b.onclick = () => navigator.clipboard.writeText(pr.textContent).then(() => b.textContent = 'Copied. Paste it into Claude Code or Codex.'))
 </script>
 </body>
 </html>
