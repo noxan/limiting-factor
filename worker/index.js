@@ -70,10 +70,15 @@ export default {
     const body = await req.text()
     if (body.length > 100000) return new Response(`too large: send lf/share.json only. Format: GET ${url}\n`, { status: 413, headers: cors })
     const d = extract(body)
-    if (!d) return new Response(`not stored: no JSON object found. Send lf/share.json. Format: GET ${url}\n`, { status: 400, headers: cors })
-    const { out, dropped } = clean(d)
+    const { out, dropped } = d ? clean(d) : { out: {}, dropped: [] }
     const nums = Object.keys(out).filter(k => numeric.has(k)).length, answers = Object.keys(out).filter(k => text.has(k)).length
-    if (!nums && !answers) return new Response(`not stored: no known keys. Format: GET ${url}\n`, { status: 400, headers: cors })
+    if (!nums && !answers) {
+      // older prompts produced a Markdown summary (share.md): keep it as text rather than lose it
+      if (body.trim().length < 20) return new Response(`not stored: empty. Format: GET ${url}\n`, { status: 400, headers: cors })
+      const sid = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('')
+      await env.RESULTS.put(sid, JSON.stringify({ sid, raw: body.slice(0, 20000) }), { metadata: { day: new Date().toISOString().slice(0, 10), raw: true } })
+      return new Response(`ok\nstored as text under id ${sid}. Thank you. (The current format is JSON: GET ${url})\n`, { headers: cors })
+    }
     out.sid ||= [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('')
     // only the day is kept, not the time of a submission
     await env.RESULTS.put(out.sid, JSON.stringify(out), { metadata: { day: new Date().toISOString().slice(0, 10) } })
