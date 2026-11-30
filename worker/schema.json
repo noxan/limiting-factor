@@ -78,15 +78,18 @@
   "code_collision_per_100",
   "code_outside_per_100",
   "code_none_per_100",
-  "guess_wait",
-  "guess_sessions",
-  "sr_drain",
-  "sr_drain_cause",
-  "sr_tasks_live",
-  "rx_meanwhile",
-  "sr_scoping",
-  "sr_loops",
-  "sr_unlogged"
+  "guess_wait_num",
+  "guess_sessions_num",
+  "a_guess_wait",
+  "a_guess_sessions",
+  "a_day",
+  "a_hardest",
+  "a_meanwhile",
+  "a_tracking",
+  "a_starting",
+  "a_unattended",
+  "a_wish",
+  "a_unlogged"
  ],
  "counts": [
   "prompts",
@@ -97,69 +100,29 @@
   "highpar_days",
   "coded_n"
  ],
- "choices": {
-  "guess_wait": [
-   "under_25",
-   "p25_50",
-   "p50_75",
-   "over_75"
-  ],
-  "guess_sessions": [
-   "n1",
-   "n2",
-   "n3_4",
-   "n5_7",
-   "n8_plus"
-  ],
-  "sr_drain": [
-   "much_less",
-   "less",
-   "same",
-   "more",
-   "much_more"
-  ],
-  "sr_drain_cause": [
-   "switching",
-   "checking_work",
-   "remembering_state",
-   "waiting",
-   "deciding_next",
-   "other"
-  ],
-  "sr_tasks_live": [
-   "head",
-   "conversation",
-   "agent_todo",
-   "repo_file",
-   "issue_tracker",
-   "notes_or_paper",
-   "overview_page"
-  ],
-  "rx_meanwhile": [
-   "another_agent",
-   "reviewing_output",
-   "own_work",
-   "chat_meetings",
-   "break",
-   "other"
-  ],
-  "sr_scoping": [
-   "one_line_goal",
-   "detailed_prompt",
-   "written_plan_first",
-   "agent_plans_i_review"
-  ],
-  "sr_loops": [
-   "never",
-   "tried",
-   "weekly",
-   "daily"
-  ],
-  "sr_unlogged": [
-   "none",
-   "under_quarter",
-   "quarter_to_half",
-   "over_half"
-  ]
+ "text": [
+  "a_guess_wait",
+  "a_guess_sessions",
+  "a_day",
+  "a_hardest",
+  "a_meanwhile",
+  "a_tracking",
+  "a_starting",
+  "a_unattended",
+  "a_wish",
+  "a_unlogged"
+ ],
+ "maxlen": 1500,
+ "questions": {
+  "guess_wait": "A guess before you see any numbers: while you are actively working with agents, what share of the time is an agent finished and waiting for you?",
+  "guess_sessions": "Another guess: how many agent sessions do you keep going in a typical hour?",
+  "day": "Think of a heavy agent day. How do you feel at the end of it, compared with a day without agents?",
+  "hardest": "What is the hardest part of working with several agents?",
+  "meanwhile": "When an agent has finished and you have not looked yet, what are you usually doing?",
+  "tracking": "How do you keep track of open tasks and follow-ups across agents?",
+  "starting": "How do you start a larger task with an agent?",
+  "unattended": "Do you let agents run without typing each prompt, on a loop, schedule or trigger? If so, for what?",
+  "wish": "If one thing about working with agents changed tomorrow, what should it be?",
+  "unlogged": "Roughly how much of your agent work happens in tools without local logs, such as web or cloud agents or chat in your editor?"
  }
 }
