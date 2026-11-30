@@ -6,7 +6,7 @@
 
 1. Each participant runs [`measure.py`](measure.py) on their own machine. It reads local Claude Code and Codex transcripts from the last 42 days and computes every number below the same way for everyone. It makes no network calls.
 2. Before any analysis, the participant answers seven multiple-choice questions (self-report).
-3. The participant's agent labels a fixed random sample of 200 prompts with a ten-code codebook (in the script).
+3. If the participant agrees, their agent labels a fixed random sample of 200 prompts with a ten-code codebook (in the script). The agent has to read those prompts, so they pass through the participant's own model provider. Nothing else leaves the machine before the last step.
 4. The script writes `share.json`. The participant reads it and decides whether to submit.
 
 Hypotheses are judged here, centrally, against the thresholds below. The participant's agent is not told the hypotheses and gives no verdicts.
