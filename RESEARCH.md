@@ -4,18 +4,23 @@
 
 ## Method
 
-1. Each participant runs [`measure.py`](measure.py) on their own machine. It reads local Claude Code and Codex transcripts from the last 42 days and computes every number below the same way for everyone. It makes no network calls.
-2. Before any analysis, the participant answers seven multiple-choice questions (self-report).
-3. If the participant agrees, their agent labels a fixed random sample of 200 prompts with a ten-code codebook (in the script). The agent has to read those prompts, so they pass through the participant's own model provider. Nothing else leaves the machine before the last step.
-4. The script writes `share.json`. The participant reads it and decides whether to submit.
+Each participant pastes one prompt into their own coding agent. The agent runs [`measure.py`](measure.py), which leads the whole session:
 
-Hypotheses are judged here, centrally, against the thresholds below. The participant's agent is not told the hypotheses and gives no verdicts.
+1. **Measure.** The script reads local Claude Code and Codex transcripts from the last 42 days and computes every number below the same way for everyone. It makes no network calls.
+2. **Three questions before any number is shown**: two guesses (how much agents wait, how many sessions per hour) and how draining agent work feels.
+3. **Reveal.** The participant gets a report with their headline numbers next to their guesses.
+4. **Submit.** The script writes `share.json`. The participant reads it and decides whether to submit, and whether later answers may be added.
+5. **Six more questions**, one at a time, multiple choice. Then the full report.
+6. **Optional.** The participant's agent labels a fixed random sample of 100 prompts with a ten-code codebook. The agent has to read those prompts, so they pass through the participant's own model provider.
+
+The script prints each question; the agent only relays it and records the number the participant types. Hypotheses are judged here, centrally, against the thresholds below. The participant's agent is not told the hypotheses and gives no verdicts.
 
 ## Privacy
 
 - `share.json` holds numbers and choices from fixed lists. No free text, no names of projects, people, tools, files or commands, no dates or times of day. The script and the collector both reject anything else.
 - Shares are rounded to 5%, other numbers to two digits, counts under 5 are hidden.
-- Submissions are anonymous and never published one by one. Only pooled results are.
+- Submissions are pseudonymous: a random id joins a later upload to the first one. The collector keeps the day of a submission, not the time. In a small group the owner may still guess who sent what.
+- Single submissions are never published. Only pooled results are.
 
 ## Definitions
 
@@ -36,8 +41,10 @@ Each area lists questions (Q), hypotheses with a threshold (H) and the keys in `
 - Q1.3 How finely is attention sliced?
 - Q1.4 Do more parallel sessions give more output?
 - H1a: Agents wait more than they work. `wait_share` ≥ 0.5.
+- H1c: People underestimate the waiting. `guess_wait` falls in a lower band than the measured `wait_share`.
 - H1b: Output grows more slowly than effort. On high-parallel days, commits per day rise by a smaller factor than prompts per day.
-- M: `wait_share`, `agents_running_median`, `agents_running_p90`, `sessions_within_hour_median`, `gap_seconds_median`, `switch_share`, `single_prompt_visit_share`, `lowpar_*`, `highpar_*`, `commits_per_day_median`, `pushes_per_day_median`, `prs_per_day_median`.
+- Q1.5 What is the person doing while an agent waits?
+- M: `guess_wait`, `guess_sessions`, `rx_meanwhile`, `wait_share`, `agents_running_median`, `agents_running_p90`, `sessions_within_hour_median`, `gap_seconds_median`, `switch_share`, `single_prompt_visit_share`, `lowpar_*`, `highpar_*`, `commits_per_day_median`, `pushes_per_day_median`, `prs_per_day_median`.
 - Limit: waiting time includes the person reading the agent's result. Commits are a rough stand-in for output.
 
 ### 2. Autonomy: how long agents run alone
@@ -52,11 +59,10 @@ Each area lists questions (Q), hypotheses with a threshold (H) and the keys in `
 - Q3.1 Does agent work drain more than coding by hand? What drains most?
 - Q3.2 Does load follow the number of parallel sessions?
 - Q3.3 Does steering get worse late in the day?
-- Q3.4 At how many agents does it stop feeling productive?
 - H3a: Most participants answer "more" or "much more" drained.
 - H3b: Orientation prompts are at least 25% more frequent on high-parallel days than on low-parallel days.
 - H3c: In the last third of a day, prompts are at least 20% shorter or bare continues at least 25% more frequent than in the first third.
-- M: `sr_drain`, `sr_drain_cause`, `sr_max_agents`, `lowpar_orientation_per_100`, `highpar_orientation_per_100`, `early_*`, `late_*`, `interrupts_per_100`.
+- M: `sr_drain`, `sr_drain_cause`, `lowpar_orientation_per_100`, `highpar_orientation_per_100`, `early_*`, `late_*`, `interrupts_per_100`.
 - Limit: logs show traces of load, not load. The self-report carries this area. Days with many sessions also differ in the kind of work.
 
 ### 4. Roles: tester, memory, gatekeeper
@@ -114,6 +120,7 @@ Each area lists questions (Q), hypotheses with a threshold (H) and the keys in `
 
 - Participants are self-selected friends who are developers. Results describe them, not developers in general.
 - This page and the teaser name what the first case found. Participants are primed before they answer.
+- Only the two guesses and `sr_drain` are asked before the participant sees numbers. The other answers come after the headline report (attention numbers only; tracking, scoping and loop numbers are shown after the last question). `rx_meanwhile` quotes the participant's own number and is a reaction, not an unprompted answer.
 - Only local logs are covered. Web and cloud agents are missing; `sr_unlogged` says roughly how much.
 - Orientation and go-ahead detection uses fixed English and German word lists.
 - The collector takes anonymous posts. A wrong or fake submission can only be spotted by implausible numbers.

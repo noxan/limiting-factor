@@ -4,32 +4,39 @@
 Reads local Claude Code and Codex transcripts. Makes no network calls.
 Writes everything to ./lf/ and never prints prompt text.
 
-  python3 measure.py questions   self-report questions (answer them first)
-  python3 measure.py             lf/metrics.json (exact, yours) + lf/sample.jsonl (local only)
-  python3 measure.py codebook    codes for labelling lf/sample.jsonl
-  python3 measure.py finish      lf/share.json: rounded numbers and fixed choices only
-  python3 measure.py schema      what share.json may contain
-  python3 measure.py selftest
+  python3 measure.py           measure; writes lf/metrics.json, prints only "done"
+  python3 measure.py ask       print the next question
+  python3 measure.py answer N  store the choice the person typed
+  python3 measure.py report    write lf/report.html (headline first, the full one after the last question)
+  python3 measure.py finish    write lf/share.json: rounded numbers and fixed choices only
+  python3 measure.py sample    optional: write 100 prompts to lf/sample.jsonl for labelling (local only)
+  python3 measure.py codebook | schema | selftest
 """
-import bisect, glob, json, math, os, random, re, statistics, sys, time
+import bisect, glob, html, json, math, os, random, re, secrets, statistics, sys, time
 from collections import Counter, defaultdict
 from datetime import datetime
 
-VERSION = 1
+VERSION = 2
 DAYS = 42          # window: last 42 days
 ACTIVE = 300       # you count as active within 5 min of a prompt in any session
 OUT = 'lf'
 INF = 9e18
 
+# Asked one at a time, in this order. The first three come before the person sees any number.
 QUESTIONS = {
+    'guess_wait': ('A guess before you see your numbers: while you are actively working with agents, what share of the time '
+                   'is an agent finished and waiting for you?', ['under_25', 'p25_50', 'p50_75', 'over_75']),
+    'guess_sessions': ('Another guess: how many agent sessions do you keep going in a typical hour?',
+                       ['n1', 'n2', 'n3_4', 'n5_7', 'n8_plus']),
     'sr_drain': ('After a day of heavy agent use, how mentally drained are you, compared with a day of coding by hand?',
                  ['much_less', 'less', 'same', 'more', 'much_more']),
     'sr_drain_cause': ('What drains you most when working with several agents?',
                        ['switching', 'checking_work', 'remembering_state', 'waiting', 'deciding_next', 'other']),
     'sr_tasks_live': ('Where do your open tasks and follow-ups mainly live?',
                       ['head', 'conversation', 'agent_todo', 'repo_file', 'issue_tracker', 'notes_or_paper', 'overview_page']),
-    'sr_max_agents': ('At how many agents running at once does it stop feeling productive?',
-                      ['n1', 'n2', 'n3_4', 'n5_7', 'n8_plus']),
+    'rx_meanwhile': ('Your agents sat finished for {wait} of your active time (that includes the time you spend reading '
+                     'their results). When an agent is done and you have not looked yet, what are you mostly doing?',
+                     ['another_agent', 'reviewing_output', 'own_work', 'chat_meetings', 'break', 'other']),
     'sr_scoping': ('Before a larger task, what do you usually do?',
                    ['one_line_goal', 'detailed_prompt', 'written_plan_first', 'agent_plans_i_review']),
     'sr_loops': ('Do you run agents on a loop, schedule or trigger, without typing each prompt?',
@@ -37,6 +44,13 @@ QUESTIONS = {
     'sr_unlogged': ('How much of your agent work happens in tools without local logs (web or cloud agents, IDE chat)?',
                     ['none', 'under_quarter', 'quarter_to_half', 'over_half']),
 }
+PRE = ['guess_wait', 'guess_sessions', 'sr_drain']
+LABEL = {'under_25': 'under 25%', 'p25_50': '25 to 50%', 'p50_75': '50 to 75%', 'over_75': 'over 75%', 'n1': '1', 'n2': '2',
+         'n3_4': '3 to 4', 'n5_7': '5 to 7', 'n8_plus': '8 or more', 'head': 'in my head', 'conversation': 'in the conversation',
+         'agent_todo': "the agent's todo list", 'repo_file': 'a file in the repo', 'another_agent': 'prompting another agent',
+         'reviewing_output': "reviewing another agent's output", 'own_work': 'my own coding or reading',
+         'chat_meetings': 'chat, meetings, email', 'break': 'away or on a break', 'under_quarter': 'under a quarter',
+         'quarter_to_half': 'a quarter to half', 'over_half': 'over half', 'agent_plans_i_review': 'the agent plans, I review'}
 
 CODEBOOK = {
     'correction': 'The agent did something wrong or different from what was asked, and the person corrects it.',
@@ -53,7 +67,7 @@ CODEBOOK = {
 
 # Everything share.json may contain. The collector enforces the same lists (schema.json).
 COUNTS = ['prompts', 'sessions', 'headless_sessions', 'active_days', 'lowpar_days', 'highpar_days', 'coded_n']
-KEYS = COUNTS + '''version window_days prompts_per_day_median sessions_per_day_median wait_share unattended_run_share
+KEYS = COUNTS + ['sid'] + '''version window_days prompts_per_day_median sessions_per_day_median wait_share unattended_run_share
 turn_seconds_median turn_seconds_p90 agents_running_median agents_running_p90 sessions_within_hour_median
 same_checkout_share gap_seconds_median switch_share single_prompt_visit_share go_ahead_ship_share
 go_ahead_continue_share orientation_per_100 prompt_chars_median interrupts_per_100 compactions_per_100 clears_per_100
@@ -433,7 +447,7 @@ def measure(sessions):
 
     pool = [dict(id=f'p{i}', prev=p[2], text=p[1][:1500]) for i, p in
             enumerate(p for s in inter for p in s['prompts'])]
-    return m, random.Random(42).sample(pool, min(200, len(pool)))
+    return m, random.Random(42).sample(pool, min(100, len(pool)))
 
 
 def rounded(k, v):
@@ -458,7 +472,9 @@ def validate(d):
             raise ValueError(f'unknown key {k!r}')
         if v is None:
             continue
-        if isinstance(v, str):
+        if k == 'sid':
+            ok = isinstance(v, str) and re.fullmatch(r'[0-9a-f]{16}', v) is not None
+        elif isinstance(v, str):
             ok = v in QUESTIONS[k][1] if k in QUESTIONS else (v == 'lt5' and k in COUNTS)
         elif isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 0 <= v <= 1e7 or k in QUESTIONS:
             ok = False
@@ -471,33 +487,166 @@ def validate(d):
     return d
 
 
-def read_json(name):
-    with open(f'{OUT}/{name}', encoding='utf-8') as f:
-        return json.load(f)
+def read_json(name, default=None):
+    try:
+        with open(f'{OUT}/{name}', encoding='utf-8') as f:
+            return json.load(f)
+    except OSError:
+        if default is None:
+            sys.exit(f'{OUT}/{name} is missing. Run `python3 measure.py` first.')
+        return default
+
+
+def answers():
+    a = read_json('answers.json', {})
+    return {k: v for k, v in a.items() if k in QUESTIONS and v in QUESTIONS[k][1]} if isinstance(a, dict) else {}
+
+
+def pending(ans):
+    """Next question key, 'report' when the headline report has to come first, or None when done."""
+    for k in QUESTIONS:
+        if k not in ans:
+            return k if k in PRE or os.path.exists(f'{OUT}/report.html') else 'report'
+    return None
+
+
+def ask():
+    ans = answers()
+    k = pending(ans)
+    if k == 'report':
+        print('The guesses are in. Now run: python3 measure.py report')
+    elif k is None:
+        print('All questions answered. Run: python3 measure.py report   (writes the full report)')
+    else:
+        text, choices = QUESTIONS[k]
+        w = read_json('metrics.json').get('wait_share')
+        print(f'Question {list(QUESTIONS).index(k) + 1} of {len(QUESTIONS)}\n')
+        print(text.format(wait=f'{w:.0%}' if w is not None else 'part') + '\n')
+        for i, c in enumerate(choices, 1):
+            print(f'  {i}. {LABEL.get(c, c.replace("_", " "))}')
+        print('\nShow this to the person word for word. Then run: python3 measure.py answer <the number they typed>')
+
+
+def answer(arg):
+    ans = answers()
+    k = pending(ans)
+    if k in (None, 'report'):
+        sys.exit('No question is open. Run: python3 measure.py ask')
+    choices = QUESTIONS[k][1]
+    if not arg.isdigit() or not 1 <= int(arg) <= len(choices):
+        sys.exit(f'Answer with a number from 1 to {len(choices)}.')
+    ans[k] = choices[int(arg) - 1]
+    with open(f'{OUT}/answers.json', 'w') as f:
+        json.dump(ans, f, indent=1)
+    print('saved. Next: python3 measure.py ask')
+
+
+HEAD = [('wait_share', 'of your active time, an agent is finished and waiting for you.'),
+        ('turn_seconds_median', 'is how long an agent typically works before it is your turn again.'),
+        ('sessions_within_hour_median', 'sessions get a prompt from you within a typical hour.'),
+        ('gap_seconds_median', 'between two of your prompts, typically.'),
+        ('single_prompt_visit_share', 'of your visits to a session are one prompt, then you move on.'),
+        ('commits_per_day_median', 'commits your agents make on a typical day.')]
+MORE = [('Keeping track', [('orientation_per_100', 'of 100 prompts ask where things stand or what is next.'),
+                           ('todo_tool_session_share', "of sessions use the agent's todo list."),
+                           ('tracker_session_share', 'of sessions touch an issue tracker.'),
+                           ('overview_session_share', 'of sessions produce an overview page.')]),
+        ('Scoping', [('first_prompt_chars_median', 'characters in a typical first prompt.'),
+                     ('plan_first_share', 'of sessions start with a plan before the first edit.'),
+                     ('prompts_before_first_edit_median', 'prompts before the first edit, typically.')]),
+        ('Delegation', [('agents_running_p90', 'agents running at once in your busiest moments.'),
+                        ('subagent_session_share', 'of sessions spawn subagents.'),
+                        ('unattended_run_share', 'of agent work happens while you are away.'),
+                        ('headless_session_share', 'of sessions run headless, without you typing.')]),
+        ('Steering', [('go_ahead_ship_share', 'of prompts are a bare "commit", "push" or "merge".'),
+                      ('go_ahead_continue_share', 'of prompts are a bare "yes" or "continue".'),
+                      ('interrupts_per_100', 'interrupts per 100 prompts.'),
+                      ('same_checkout_share', 'of prompts are sent while another agent runs in the same checkout.')]),
+        ('Busy days versus quiet days', [('lowpar_prompts_per_day', 'prompts on a quiet day.'),
+                                         ('highpar_prompts_per_day', 'prompts on a busy day.'),
+                                         ('lowpar_commits_per_day', 'commits on a quiet day.'),
+                                         ('highpar_commits_per_day', 'commits on a busy day.'),
+                                         ('lowpar_orientation_per_100', '"where are we" per 100 prompts, quiet day.'),
+                                         ('highpar_orientation_per_100', '"where are we" per 100 prompts, busy day.')])]
+CSS = '''
+:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--card:#f5f5f7;--g1:#0071e3;--g2:#bf5af2}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--mut:#a1a1a6;--card:#1d1d1f;--g1:#2997ff;--g2:#ff6bcb}}
+body{margin:0 auto;max-width:46rem;padding:3rem 1.25rem;background:var(--bg);color:var(--fg);font:18px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
+h1{font-size:2.6rem;letter-spacing:-.03em;margin:0 0 .3rem}h2{margin:3.5rem 0 1rem;font-size:1.6rem}p,span,li{color:var(--mut)}
+.c b{display:block;font-weight:700;letter-spacing:-.03em;background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.big{margin:3.5rem 0}.big b{font-size:clamp(4.5rem,20vw,8.5rem);line-height:1}.big span{font-size:1.3rem;color:var(--fg)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}.g .c{background:var(--card);border-radius:14px;padding:1rem}
+.g b{font-size:2.2rem}.g span{font-size:.9rem}ul{text-align:left;list-style:none;padding:0}li{margin:1rem 0}li b{color:var(--fg)}
+'''
+
+
+def show(k, v):
+    if v is None:
+        return 'n/a'
+    if k.endswith('_share'):
+        return f'{v:.0%}'
+    if 'seconds' in k:
+        return f'{v:.0f}s'
+    return f'{v:.1f}'.rstrip('0').rstrip('.')
+
+
+def report():
+    m, ans = read_json('metrics.json'), answers()
+    if any(k not in ans for k in PRE):
+        sys.exit('Ask the first questions before the report. Run: python3 measure.py ask')
+    full = pending(ans) is None and os.path.exists(f'{OUT}/report.html')
+    guess = {'wait_share': 'guess_wait', 'sessions_within_hour_median': 'guess_sessions'}
+    label = lambda v: LABEL.get(v, v.replace('_', ' '))
+
+    def card(k, cap, big=''):
+        return f'<div class="c {big}"><b>{show(k, m.get(k))}</b><span>{html.escape(cap)}</span></div>'
+
+    body = ''.join(card(k, cap + (f' You guessed {label(ans[guess[k]])}.' if k in guess else ''), 'big') for k, cap in HEAD)
+    if full:
+        for title, rows in MORE:
+            body += f'<h2>{title}</h2><div class="g">' + ''.join(card(k, cap) for k, cap in rows) + '</div>'
+        wait = show('wait_share', m.get('wait_share'))
+        body += '<h2>Your answers</h2><ul>' + ''.join(
+            f'<li>{html.escape(QUESTIONS[k][0].format(wait=wait))}<br><b>{label(v)}</b></li>' for k, v in ans.items()) + '</ul>'
+        codes = read_json('codes.json', {})
+        codes = [v for v in codes.values() if v in CODEBOOK] if isinstance(codes, dict) else []
+        if codes:
+            body += '<h2>Friction in a sample of your prompts</h2><ul>' + ''.join(
+                f'<li><b>{100 * codes.count(c) / len(codes):.0f}%</b> {label(c)}: {html.escape(CODEBOOK[c])}</li>'
+                for c in CODEBOOK if c != 'none') + '</ul>'
+    else:
+        body += '<p>The rest of your report unlocks after six short questions.</p>'
+    intro = (f'{m.get("prompts")} prompts in {m.get("sessions")} sessions over {m.get("active_days")} active days. '
+             'Yours only: this file never leaves your machine.')
+    with open(f'{OUT}/report.html', 'w', encoding='utf-8') as f:
+        f.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                f'<title>Your Limiting Factor</title><style>{CSS}</style><h1>Your Limiting Factor</h1><p>{intro}</p>{body}')
+    print(json.dumps(dict(report=os.path.abspath(f'{OUT}/report.html'), full=full,
+                          numbers={k: show(k, m.get(k)) for k, _ in HEAD}), indent=1))
+    print('Next: python3 measure.py finish' if full else 'Next: python3 measure.py ask')
 
 
 def finish():
     if os.path.exists(f'{OUT}/share.json'):
         os.remove(f'{OUT}/share.json')
-    m = read_json('metrics.json')
+    m, ans = read_json('metrics.json'), answers()
+    if any(k not in ans for k in PRE):
+        sys.exit('Ask the first questions before finishing. Run: python3 measure.py ask')
     d = {k: rounded(k, m[k]) for k in m if k in KEYS}
-    problems = []
-    ans = read_json('answers.json') if os.path.exists(f'{OUT}/answers.json') else {}
-    for k, (_, choices) in QUESTIONS.items():
-        if not isinstance(ans, dict) or ans.get(k) not in choices:
-            problems.append(f'answers.json: {k} must be one of {choices}')
-        else:
-            d[k] = ans[k]
+    d.update(ans)
+    try:
+        with open(f'{OUT}/sid') as f:
+            d['sid'] = f.read().strip()
+    except OSError:
+        sys.exit('lf/sid is missing. Run `python3 measure.py` first.')
     if os.path.exists(f'{OUT}/codes.json'):
-        codes = read_json('codes.json')
+        codes, problems = read_json('codes.json'), []
         try:
             with open(f'{OUT}/sample.jsonl', encoding='utf-8') as f:
                 ids = {json.loads(line)['id'] for line in f}
         except OSError:
-            ids = set()
-        if not ids:
-            problems.append('codes.json found but lf/sample.jsonl is missing: run measure.py again, then label again')
-        elif not isinstance(codes, dict):
+            ids = set(codes) if isinstance(codes, dict) else set()  # sample already removed by an earlier finish
+        if not isinstance(codes, dict) or not codes:
             problems.append('codes.json must be an object: {"p12": "correction", ...}')
         else:
             bad = [k for k, v in codes.items() if k not in ids or v not in CODEBOOK]
@@ -505,17 +654,18 @@ def finish():
                 problems.append(f'codes.json: {len(bad)} entries with an unknown id or code, e.g. {bad[:3]}')
             if len(set(codes) & ids) < 0.9 * len(ids):
                 problems.append(f'codes.json: only {len(set(codes) & ids)} of {len(ids)} sample entries labelled')
-            if not problems:
-                d['coded_n'] = rounded('coded_n', len(codes))
-                for c in CODEBOOK:
-                    d[f'code_{c}_per_100'] = rounded('', 100 * list(codes.values()).count(c) / len(codes))
-    if problems:
-        sys.exit('Not written. Fix these and run finish again:\n- ' + '\n- '.join(problems))
+        if problems:
+            sys.exit('Not written. Fix these and run finish again:\n- ' + '\n- '.join(problems))
+        d['coded_n'] = rounded('coded_n', len(codes))
+        for c in CODEBOOK:
+            d[f'code_{c}_per_100'] = rounded('', 100 * list(codes.values()).count(c) / len(codes))
+        if os.path.exists(f'{OUT}/sample.jsonl'):
+            os.remove(f'{OUT}/sample.jsonl')  # raw prompts: not needed any more
     with open(f'{OUT}/share.json', 'w') as f:
         json.dump(validate(d), f, indent=1)
-    if os.path.exists(f'{OUT}/sample.jsonl'):
-        os.remove(f'{OUT}/sample.jsonl')  # raw prompts: not needed any more
     print(json.dumps(d, indent=1))
+    left = [k for k in QUESTIONS if k not in ans]
+    print(f'{len(left)} questions still open. Run finish again after them to add the answers.' if left else 'Complete.')
 
 
 def selftest():
@@ -532,7 +682,7 @@ def selftest():
     assert set(m) <= set(KEYS), set(m) - set(KEYS)
     validate({k: rounded(k, v) for k, v in m.items()})
     for bad in ({'note': 1}, {'prompts': 'free text'}, {'wait_share': .83}, {'prompts': 3707}, {'sr_drain': 'lt5'},
-                {'prompts': float('nan')}, {'sr_drain': 3}):
+                {'prompts': float('nan')}, {'sr_drain': 3}, {'sid': 'Jane Doe'}):
         try:
             validate(bad)
         except ValueError:
@@ -553,8 +703,12 @@ def selftest():
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
-    if cmd == 'questions':
-        print(json.dumps({k: dict(ask=q, choices=c) for k, (q, c) in QUESTIONS.items()}, indent=1))
+    if cmd == 'ask':
+        ask()
+    elif cmd == 'answer':
+        answer(sys.argv[2] if len(sys.argv) > 2 else '')
+    elif cmd == 'report':
+        report()
     elif cmd == 'codebook':
         print(json.dumps(CODEBOOK, indent=1))
     elif cmd == 'schema':
@@ -563,13 +717,24 @@ if __name__ == '__main__':
         finish()
     elif cmd == 'selftest':
         selftest()
-    else:
+    elif cmd in ('', 'sample'):
         os.makedirs(OUT, exist_ok=True)
         with open(f'{OUT}/.gitignore', 'w') as f:
-            f.write('*\n')  # this folder holds raw prompts: never commit it
+            f.write('*\n')  # this folder can hold raw prompts: never commit it
         m, sample = measure(load(time.time()))
-        with open(f'{OUT}/metrics.json', 'w') as f:
-            json.dump(m, f, indent=1)
-        with open(f'{OUT}/sample.jsonl', 'w', encoding='utf-8') as f:
-            f.writelines(json.dumps(x) + '\n' for x in sample)
-        print(json.dumps(m, indent=1))
+        if cmd == 'sample':
+            with open(f'{OUT}/sample.jsonl', 'w', encoding='utf-8') as f:
+                f.writelines(json.dumps(x) + '\n' for x in sample)
+            print(f'{len(sample)} prompts written to {OUT}/sample.jsonl')
+        else:
+            with open(f'{OUT}/metrics.json', 'w') as f:
+                json.dump(m, f, indent=1)
+            if not os.path.exists(f'{OUT}/sid'):  # random id, only used to join a later upload to the first one
+                with open(f'{OUT}/sid', 'w') as f:
+                    f.write(secrets.token_hex(8))
+            for old in ('answers.json', 'report.html', 'share.json', 'codes.json', 'sample.jsonl'):
+                if os.path.exists(f'{OUT}/{old}'):
+                    os.remove(f'{OUT}/{old}')
+            print('done. Do not open lf/metrics.json yet. Next: python3 measure.py ask')
+    else:
+        sys.exit(__doc__)

@@ -7,6 +7,7 @@
   "lowpar_days",
   "highpar_days",
   "coded_n",
+  "sid",
   "version",
   "window_days",
   "prompts_per_day_median",
@@ -77,10 +78,12 @@
   "code_collision_per_100",
   "code_outside_per_100",
   "code_none_per_100",
+  "guess_wait",
+  "guess_sessions",
   "sr_drain",
   "sr_drain_cause",
   "sr_tasks_live",
-  "sr_max_agents",
+  "rx_meanwhile",
   "sr_scoping",
   "sr_loops",
   "sr_unlogged"
@@ -95,6 +98,19 @@
   "coded_n"
  ],
  "choices": {
+  "guess_wait": [
+   "under_25",
+   "p25_50",
+   "p50_75",
+   "over_75"
+  ],
+  "guess_sessions": [
+   "n1",
+   "n2",
+   "n3_4",
+   "n5_7",
+   "n8_plus"
+  ],
   "sr_drain": [
    "much_less",
    "less",
@@ -119,12 +135,13 @@
    "notes_or_paper",
    "overview_page"
   ],
-  "sr_max_agents": [
-   "n1",
-   "n2",
-   "n3_4",
-   "n5_7",
-   "n8_plus"
+  "rx_meanwhile": [
+   "another_agent",
+   "reviewing_output",
+   "own_work",
+   "chat_meetings",
+   "break",
+   "other"
   ],
   "sr_scoping": [
    "one_line_goal",
