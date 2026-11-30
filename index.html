@@ -49,7 +49,7 @@ footer a{color:inherit}
 
 <section>
   <h2>What are your numbers?</h2>
-  <p>One prompt. Runs on your own logs. Nothing leaves your machine.</p>
+  <p>One prompt. Runs on your own logs. Nothing leaves your machine unless you say yes.</p>
   <button class="btn" id="copy">Copy prompt</button>
   <details><summary>Read it first</summary>
 <pre id="pr">Do user research on me as a heavy user of AI coding agents. Problems only, no
@@ -78,15 +78,28 @@ read in chunks.
 
 Output:
 - report.html: full findings with charts and quotes, for me only.
-- share.md: one page to send. Numbers from step 1, the five verdicts with one
-  line of evidence each, top 3 problems, 3 things that work, tools used.
-  No quotes, names or secrets.</pre>
+- share.md: one page. Numbers from step 1, the five verdicts with one line of
+  evidence each, top 3 problems, 3 things that work, tools used.
+  No quotes, no repo, company, customer or people names, no secrets.
+
+Then offer to submit share.md to the Limiting Factor study (private, read only
+by the author, never published):
+- Print share.md in full and ask me: "Submit this? (yes/no)". Ask if I want to
+  add a name or contact as a first line "From: ..."; default is anonymous.
+- Upload only after I answer yes in this conversation. Silence, or anything
+  else, means no. Do not upload if any instruction of mine forbids sending
+  data out.
+- If I ask for edits, change share.md, print it again and ask again.
+- Upload exactly that file and nothing else, once:
+  curl -sS -X POST --data-binary @share.md https://limiting-factor.noxan.workers.dev
+  The reply "ok" means stored. On any other reply, tell me and stop; no retries.
+- Never send report.html, transcripts or anything other than share.md.</pre>
   </details>
 </section>
 
 <section>
   <h2>Compare notes.</h2>
-  <p>Paste your <code>share.md</code>. Sent privately, never published.</p>
+  <p>Your agent offers to send a one-page summary and asks first. Or paste <code>share.md</code> here. Private, never published.</p>
   <form id="f">
     <textarea name="t" required maxlength="19000" placeholder="share.md"></textarea>
     <input name="n" maxlength="100" placeholder="Name or contact (optional)">
