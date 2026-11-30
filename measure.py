@@ -541,42 +541,44 @@ def answer(arg):
     print('saved. Next: python3 measure.py ask')
 
 
-HEAD = [('wait_share', 'of your active time, an agent is finished and waiting for you.'),
-        ('turn_seconds_median', 'is how long an agent typically works before it is your turn again.'),
-        ('sessions_within_hour_median', 'sessions get a prompt from you within a typical hour.'),
-        ('gap_seconds_median', 'between two of your prompts, typically.'),
-        ('single_prompt_visit_share', 'of your visits to a session are one prompt, then you move on.'),
-        ('commits_per_day_median', 'commits your agents make on a typical day.')]
-MORE = [('Keeping track', [('orientation_per_100', 'of 100 prompts ask where things stand or what is next.'),
-                           ('todo_tool_session_share', "of sessions use the agent's todo list."),
-                           ('tracker_session_share', 'of sessions touch an issue tracker.'),
-                           ('overview_session_share', 'of sessions produce an overview page.')]),
-        ('Scoping', [('first_prompt_chars_median', 'characters in a typical first prompt.'),
-                     ('plan_first_share', 'of sessions start with a plan before the first edit.'),
-                     ('prompts_before_first_edit_median', 'prompts before the first edit, typically.')]),
-        ('Delegation', [('agents_running_p90', 'agents running at once in your busiest moments.'),
-                        ('subagent_session_share', 'of sessions spawn subagents.'),
-                        ('unattended_run_share', 'of agent work happens while you are away.'),
-                        ('headless_session_share', 'of sessions run headless, without you typing.')]),
-        ('Steering', [('go_ahead_ship_share', 'of prompts are a bare "commit", "push" or "merge".'),
-                      ('go_ahead_continue_share', 'of prompts are a bare "yes" or "continue".'),
-                      ('interrupts_per_100', 'interrupts per 100 prompts.'),
-                      ('same_checkout_share', 'of prompts are sent while another agent runs in the same checkout.')]),
-        ('Busy days versus quiet days', [('lowpar_prompts_per_day', 'prompts on a quiet day.'),
-                                         ('highpar_prompts_per_day', 'prompts on a busy day.'),
-                                         ('lowpar_commits_per_day', 'commits on a quiet day.'),
-                                         ('highpar_commits_per_day', 'commits on a busy day.'),
-                                         ('lowpar_orientation_per_100', '"where are we" per 100 prompts, quiet day.'),
-                                         ('highpar_orientation_per_100', '"where are we" per 100 prompts, busy day.')])]
+HEAD = ['wait_share', 'turn_seconds_median', 'gap_seconds_median', 'sessions_within_hour_median',
+        'single_prompt_visit_share', 'commits_per_day_median']
+BAND = {'under_25': (0, 25), 'p25_50': (25, 50), 'p50_75': (50, 75), 'over_75': (75, 100),
+        'n1': (1, 1), 'n2': (2, 2), 'n3_4': (3, 4), 'n5_7': (5, 7), 'n8_plus': (8, 99)}
+SHORT = {'guess_wait': 'Guess: agents waiting', 'guess_sessions': 'Guess: sessions per hour', 'sr_drain': 'Drain versus coding by hand',
+         'sr_drain_cause': 'What drains most', 'sr_tasks_live': 'Where tasks live', 'rx_meanwhile': 'While an agent waits',
+         'sr_scoping': 'Before a larger task', 'sr_loops': 'Loops and schedules', 'sr_unlogged': 'Work outside local logs'}
 CSS = '''
-:root{--bg:#fff;--fg:#1d1d1f;--mut:#6e6e73;--card:#f5f5f7;--g1:#0071e3;--g2:#bf5af2}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--mut:#a1a1a6;--card:#1d1d1f;--g1:#2997ff;--g2:#ff6bcb}}
-body{margin:0 auto;max-width:46rem;padding:3rem 1.25rem;background:var(--bg);color:var(--fg);font:18px/1.45 -apple-system,system-ui,sans-serif;text-align:center}
-h1{font-size:2.6rem;letter-spacing:-.03em;margin:0 0 .3rem}h2{margin:3.5rem 0 1rem;font-size:1.6rem}p,span,li{color:var(--mut)}
-.c b{display:block;font-weight:700;letter-spacing:-.03em;background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.big{margin:3.5rem 0}.big b{font-size:clamp(4.5rem,20vw,8.5rem);line-height:1}.big span{font-size:1.3rem;color:var(--fg)}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem}.g .c{background:var(--card);border-radius:14px;padding:1rem}
-.g b{font-size:2.2rem}.g span{font-size:.9rem}ul{text-align:left;list-style:none;padding:0}li{margin:1rem 0}li b{color:var(--fg)}
+:root{--bg:#fff;--alt:#f5f5f7;--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--acc:#0071e3;--soft:#b9d7f7;--g1:#0071e3;--g2:#bf5af2}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--alt:#161617;--fg:#f5f5f7;--mut:#a1a1a6;--line:#424245;--acc:#2997ff;--soft:#1d4a7a;--g1:#2997ff;--g2:#ff6bcb}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.47 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-align:center}
+section{padding:6rem 1.5rem}section.alt{background:var(--alt)}
+.w{max-width:52rem;margin:0 auto}
+.eb{font-size:1.05rem;font-weight:600;color:var(--acc);margin-bottom:.6rem}
+h1{font-size:clamp(2.6rem,8vw,5rem);line-height:1.05;letter-spacing:-.03em;margin:0 auto 1.2rem;max-width:16ch}
+h1 em,.hero b{font-style:normal;background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;letter-spacing:-.025em;margin:0 auto 3rem;max-width:22ch}
+p{color:var(--mut);max-width:34rem;margin:.5rem auto}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:3rem 4rem}
+.row div{flex:0 1 11rem}
+.row b{display:block;font-size:clamp(2.8rem,7vw,4rem);font-weight:600;line-height:1.1;letter-spacing:-.03em}
+.row span{display:block;color:var(--mut);font-size:.95rem;margin-top:.4rem}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;max-width:34rem;margin:3rem auto .7rem;background:var(--soft)}
+.split i{background:var(--acc)}
+.legend{display:flex;justify-content:space-between;max-width:34rem;margin:0 auto;color:var(--mut);font-size:.9rem}
+.track{position:relative;height:14px;border-radius:7px;background:var(--line);max-width:34rem;margin:1.2rem auto .7rem}
+.track i{position:absolute;top:0;height:100%;border-radius:7px;background:var(--soft)}
+.track u{position:absolute;top:-5px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--acc);border:3px solid var(--alt)}
+.bars{max-width:38rem;margin:0 auto;text-align:left}
+.bars h3{font-size:1rem;font-weight:600;margin:2rem 0 .5rem}
+.bar{display:grid;grid-template-columns:7.5rem 1fr 4rem;align-items:center;gap:.8rem;margin:.45rem 0;color:var(--mut);font-size:.95rem}
+.bar i{height:14px;border-radius:7px;background:var(--acc);min-width:4px}.bar i.q{background:var(--soft)}
+.bar em{font-style:normal;font-weight:600;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+dl{max-width:38rem;margin:0 auto;text-align:left}
+dl div{display:flex;justify-content:space-between;gap:1.5rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
+dt{color:var(--mut)}dd{margin:0;font-weight:600;text-align:right}
+footer{padding:3rem 1.5rem;color:var(--mut);font-size:.85rem}
 '''
 
 
@@ -587,7 +589,7 @@ def show(k, v):
         return f'{v:.0%}'
     if 'seconds' in k:
         return f'{v:.0f}s'
-    return f'{v:.1f}'.rstrip('0').rstrip('.')
+    return f'{v:,.1f}'.rstrip('0').rstrip('.')
 
 
 def report():
@@ -595,34 +597,93 @@ def report():
     if any(k not in ans for k in PRE):
         sys.exit('Ask the first questions before the report. Run: python3 measure.py ask')
     full = pending(ans) is None and os.path.exists(f'{OUT}/report.html')
-    guess = {'wait_share': 'guess_wait', 'sessions_within_hour_median': 'guess_sessions'}
+    g = m.get
     label = lambda v: LABEL.get(v, v.replace('_', ' '))
+    n = [0]
 
-    def card(k, cap, big=''):
-        return f'<div class="c {big}"><b>{show(k, m.get(k))}</b><span>{html.escape(cap)}</span></div>'
+    def sec(eyebrow, headline, body):
+        n[0] += 1
+        return (f'<section class="{"alt" if n[0] % 2 else ""}"><div class="w"><div class="eb">{eyebrow}</div>'
+                f'<h2>{html.escape(headline)}</h2>{body}</div></section>')
 
-    body = ''.join(card(k, cap + (f' You guessed {label(ans[guess[k]])}.' if k in guess else ''), 'big') for k, cap in HEAD)
-    if full:
-        for title, rows in MORE:
-            body += f'<h2>{title}</h2><div class="g">' + ''.join(card(k, cap) for k, cap in rows) + '</div>'
-        wait = show('wait_share', m.get('wait_share'))
-        body += '<h2>Your answers</h2><ul>' + ''.join(
-            f'<li>{html.escape(QUESTIONS[k][0].format(wait=wait))}<br><b>{label(v)}</b></li>' for k, v in ans.items()) + '</ul>'
+    def row(*items):  # (key, caption)
+        return '<div class="row">' + ''.join(f'<div><b>{show(k, g(k))}</b><span>{c}</span></div>' for k, c in items) + '</div>'
+
+    def bars(rows):  # (label, value, text, quiet?)
+        top = max([v for _, v, _, _ in rows if v] or [1])
+        return ''.join(f'<div class="bar"><span>{a}</span><i class="{"q" if q else ""}" style="width:{100 * (v or 0) / top:.0f}%"></i>'
+                       f'<em>{t}</em></div>' for a, v, t, q in rows)
+
+    def verdict(guess, value):
+        lo, hi = BAND[guess]
+        return 'Spot on.' if lo <= value <= hi else 'More than you thought.' if value > hi else 'Less than you thought.'
+
+    w, turn, gap = g('wait_share'), g('turn_seconds_median'), g('gap_seconds_median')
+    out = '<section class="hero"><div class="w"><div class="eb">Your Limiting Factor</div>'
+    if w is not None:
+        head = f'Your agents wait for you <em>{w:.0%}</em> of the time.' if w >= .5 else f'Your agents are busy <em>{1 - w:.0%}</em> of the time.'
+        out += (f'<h1>{head}</h1><p>While you are active, this is how long a finished agent sits until your next prompt. '
+                f'Reading its result counts as waiting.</p><div class="split"><i style="width:{100 - 100 * w:.0f}%"></i></div>'
+                f'<div class="legend"><span>working {1 - w:.0%}</span><span>waiting {w:.0%}</span></div>')
+    else:
+        out += '<h1>Not enough timing data yet.</h1>'
+    out += f'<p>{g("prompts", 0):,} prompts · {g("sessions", 0):,} sessions · {g("active_days", 0)} active days</p></div></section>'
+
+    if w is not None:
+        lo, hi = BAND[ans['guess_wait']]
+        s = g('sessions_within_hour_median') or 0
+        out += sec('Guess versus reality', verdict(ans['guess_wait'], 100 * w),
+                   f'<div class="track"><i style="left:{lo}%;width:{hi - lo}%"></i><u style="left:{100 * w:.0f}%"></u></div>'
+                   f'<div class="legend"><span>your guess: {label(ans["guess_wait"])}</span><span>measured: {w:.0%}</span></div>'
+                   f'<p style="margin-top:3rem">Sessions in a typical hour: you guessed {label(ans["guess_sessions"])}, '
+                   f'measured {show("", s)}. {verdict(ans["guess_sessions"], s)}</p>')
+    if turn is not None and gap is not None:
+        out += sec('Rhythm', f'An agent works {turn:.0f} seconds. Your next prompt comes {gap:.0f} seconds after the last.',
+                   row(('turn_seconds_median', 'typical agent turn'), ('gap_seconds_median', 'between two prompts'),
+                       ('sessions_within_hour_median', 'sessions per hour'), ('single_prompt_visit_share', 'visits with a single prompt')))
+    if not full:
+        out += sec('Next', 'Six short questions unlock the rest.', '<p>Busy days against quiet days, steering, keeping track, scoping, delegation.</p>')
+    else:
+        lp, hp, lc, hc = g('lowpar_prompts_per_day'), g('highpar_prompts_per_day'), g('lowpar_commits_per_day'), g('highpar_commits_per_day')
+        lo_, ho = g('lowpar_orientation_per_100'), g('highpar_orientation_per_100')
+        if lp and hp:
+            head = f'Busy days: {hp / lp:.1f}× the prompts' + (f', {hc / lc:.1f}× the commits.' if lc and hc else '.')
+            body = '<div class="bars"><h3>Prompts per day</h3>' + bars([('quiet day', lp, show('', lp), 1), ('busy day', hp, show('', hp), 0)])
+            body += '<h3>Commits per day</h3>' + bars([('quiet day', lc, show('', lc), 1), ('busy day', hc, show('', hc), 0)])
+            body += '<h3>"Where are we?" per 100 prompts</h3>' + bars([('quiet day', lo_, show('', lo_), 1), ('busy day', ho, show('', ho), 0)])
+            out += sec('Busy days, quiet days', head, body + '</div><p>A busy day has more sessions than your median day.</p>')
+        go = (g('go_ahead_ship_share') or 0) + (g('go_ahead_continue_share') or 0)
+        out += sec('Steering', f'1 in {round(1 / go)} prompts is a bare go-ahead.' if go else 'You rarely send a bare go-ahead.',
+                   row(('go_ahead_ship_share', '"commit", "push", "merge"'), ('go_ahead_continue_share', '"yes", "continue"'),
+                       ('interrupts_per_100', 'interrupts per 100 prompts'), ('same_checkout_share', 'prompts while another agent runs in the same checkout')))
+        track = [('agent todo list', 'todo_tool_session_share'), ('issue tracker', 'tracker_session_share'),
+                 ('overview page', 'overview_session_share'), ('notes file', 'notes_file_session_share')]
+        out += sec('Keeping track', f'You say your tasks live {label(ans["sr_tasks_live"])}.',
+                   '<div class="bars"><h3>Share of sessions that use</h3>' + bars([(a, g(k), show(k, g(k)), 0) for a, k in track])
+                   + f'</div><p>{show("", g("orientation_per_100"))} of 100 prompts ask where things stand or what is next.</p>')
+        plan = g('plan_first_share')
+        out += sec('Scoping', f'{plan:.0%} of your sessions start with a plan.' if plan is not None else 'How you start',
+                   row(('first_prompt_chars_median', 'characters in a typical first prompt'), ('first_prompt_chars_p90', 'characters in a long one'),
+                       ('prompts_before_first_edit_median', 'prompts before the first edit')))
+        sub = g('subagent_session_share')
+        out += sec('Delegation', f'Up to {show("", g("agents_running_p90"))} agents at once. {sub:.0%} of sessions fan out.' if sub is not None else 'Delegation',
+                   row(('agents_running_median', 'agents running, typically'), ('subagents_per_fanout_session_median', 'subagents per fan-out session'),
+                       ('unattended_run_share', 'of agent work while you are away'), ('headless_session_share', 'of sessions run without you typing')))
         codes = read_json('codes.json', {})
         codes = [v for v in codes.values() if v in CODEBOOK] if isinstance(codes, dict) else []
         if codes:
-            body += '<h2>Friction in a sample of your prompts</h2><ul>' + ''.join(
-                f'<li><b>{100 * codes.count(c) / len(codes):.0f}%</b> {label(c)}: {html.escape(CODEBOOK[c])}</li>'
-                for c in CODEBOOK if c != 'none') + '</ul>'
-    else:
-        body += '<p>The rest of your report unlocks after six short questions.</p>'
-    intro = (f'{m.get("prompts")} prompts in {m.get("sessions")} sessions over {m.get("active_days")} active days. '
-             'Yours only: this file never leaves your machine.')
+            cnt = sorted(((codes.count(c), c) for c in CODEBOOK if c != 'none'), reverse=True)
+            out += sec('Friction', f'Most common friction: {label(cnt[0][1])}.',
+                       '<div class="bars">' + bars([(label(c), k, f'{100 * k / len(codes):.0f}%', 0) for k, c in cnt])
+                       + f'</div><p>Labelled sample of {len(codes)} prompts.</p>')
+        out += sec('Your answers', 'What you told us.',
+                   '<dl>' + ''.join(f'<div><dt>{SHORT[k]}</dt><dd>{label(v)}</dd></div>' for k, v in ans.items()) + '</dl>')
     with open(f'{OUT}/report.html', 'w', encoding='utf-8') as f:
-        f.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-                f'<title>Your Limiting Factor</title><style>{CSS}</style><h1>Your Limiting Factor</h1><p>{intro}</p>{body}')
+        f.write('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                f'<title>Your Limiting Factor</title><style>{CSS}</style>{out}'
+                '<footer>Yours only. This file never left your machine.</footer></html>')
     print(json.dumps(dict(report=os.path.abspath(f'{OUT}/report.html'), full=full,
-                          numbers={k: show(k, m.get(k)) for k, _ in HEAD}), indent=1))
+                          numbers={k: show(k, g(k)) for k in HEAD}), indent=1))
     print('Next: python3 measure.py finish' if full else 'Next: python3 measure.py ask')
 
 
