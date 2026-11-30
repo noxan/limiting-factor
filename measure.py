@@ -548,6 +548,9 @@ BAND = {'under_25': (0, 25), 'p25_50': (25, 50), 'p50_75': (50, 75), 'over_75': 
 SHORT = {'guess_wait': 'Guess: agents waiting', 'guess_sessions': 'Guess: sessions per hour', 'sr_drain': 'Drain versus coding by hand',
          'sr_drain_cause': 'What drains most', 'sr_tasks_live': 'Where tasks live', 'rx_meanwhile': 'While an agent waits',
          'sr_scoping': 'Before a larger task', 'sr_loops': 'Loops and schedules', 'sr_unlogged': 'Work outside local logs'}
+TASKS = {'head': 'in your head', 'conversation': 'in the conversation', 'agent_todo': "in the agent's todo list",
+         'repo_file': 'in a file in the repo', 'issue_tracker': 'in an issue tracker', 'notes_or_paper': 'in notes or on paper',
+         'overview_page': 'on an overview page'}
 CSS = '''
 :root{--bg:#fff;--alt:#f5f5f7;--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--acc:#0071e3;--soft:#b9d7f7;--g1:#0071e3;--g2:#bf5af2}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--alt:#161617;--fg:#f5f5f7;--mut:#a1a1a6;--line:#424245;--acc:#2997ff;--soft:#1d4a7a;--g1:#2997ff;--g2:#ff6bcb}}
@@ -560,8 +563,8 @@ h1{font-size:clamp(2.6rem,8vw,5rem);line-height:1.05;letter-spacing:-.03em;margi
 h1 em,.hero b{font-style:normal;background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;letter-spacing:-.025em;margin:0 auto 3rem;max-width:22ch}
 p{color:var(--mut);max-width:34rem;margin:.5rem auto}
-.row{display:flex;flex-wrap:wrap;justify-content:center;gap:3rem 4rem}
-.row div{flex:0 1 11rem}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:3rem}
+.row div{flex:0 1 9.5rem}
 .row b{display:block;font-size:clamp(2.8rem,7vw,4rem);font-weight:600;line-height:1.1;letter-spacing:-.03em}
 .row span{display:block;color:var(--mut);font-size:.95rem;margin-top:.4rem}
 .split{display:flex;height:14px;border-radius:7px;overflow:hidden;max-width:34rem;margin:3rem auto .7rem;background:var(--soft)}
@@ -573,7 +576,7 @@ p{color:var(--mut);max-width:34rem;margin:.5rem auto}
 .bars{max-width:38rem;margin:0 auto;text-align:left}
 .bars h3{font-size:1rem;font-weight:600;margin:2rem 0 .5rem}
 .bar{display:grid;grid-template-columns:7.5rem 1fr 4rem;align-items:center;gap:.8rem;margin:.45rem 0;color:var(--mut);font-size:.95rem}
-.bar i{height:14px;border-radius:7px;background:var(--acc);min-width:4px}.bar i.q{background:var(--soft)}
+.bar i{height:14px;border-radius:7px;background:var(--acc)}.bar i.q{background:var(--soft)}
 .bar em{font-style:normal;font-weight:600;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
 dl{max-width:38rem;margin:0 auto;text-align:left}
 dl div{display:flex;justify-content:space-between;gap:1.5rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
@@ -658,9 +661,9 @@ def report():
                        ('interrupts_per_100', 'interrupts per 100 prompts'), ('same_checkout_share', 'prompts while another agent runs in the same checkout')))
         track = [('agent todo list', 'todo_tool_session_share'), ('issue tracker', 'tracker_session_share'),
                  ('overview page', 'overview_session_share'), ('notes file', 'notes_file_session_share')]
-        out += sec('Keeping track', f'You say your tasks live {label(ans["sr_tasks_live"])}.',
+        out += sec('Keeping track', f'You say your tasks live {TASKS[ans["sr_tasks_live"]]}.',
                    '<div class="bars"><h3>Share of sessions that use</h3>' + bars([(a, g(k), show(k, g(k)), 0) for a, k in track])
-                   + f'</div><p>{show("", g("orientation_per_100"))} of 100 prompts ask where things stand or what is next.</p>')
+                   + f'</div><p>{show("", g("orientation_per_100"))} of every 100 prompts ask where things stand or what is next.</p>')
         plan = g('plan_first_share')
         out += sec('Scoping', f'{plan:.0%} of your sessions start with a plan.' if plan is not None else 'How you start',
                    row(('first_prompt_chars_median', 'characters in a typical first prompt'), ('first_prompt_chars_p90', 'characters in a long one'),
