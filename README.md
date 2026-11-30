@@ -1,7 +1,7 @@
 # Limiting Factor
 
-When you run many AI coding agents at once, what limits you?
+Your agents aren't slow. You are.
 
 Site: https://noxan.github.io/limiting-factor/
 
-Take part: run the prompt on the site, then [post your `share.md` as an issue](../../issues/new?template=result.md).
+`worker/` is the Cloudflare Worker that stores privately submitted summaries.

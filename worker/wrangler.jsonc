@@ -1,0 +1,6 @@
+{
+  "name": "limiting-factor",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "kv_namespaces": [{ "binding": "RESULTS", "id": "ebbd1d86c55c4734b33a10bddfa4d5b4" }]
+}
