@@ -18,7 +18,6 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 VERSION = 3
-DAYS = 42          # window: last 42 days
 ACTIVE = 300       # you count as active within 5 min of a prompt in any session
 OUT = 'lf'
 INF = 9e18
@@ -202,7 +201,7 @@ def load(now):
     home = os.path.expanduser('~')
     claude = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(home, '.claude')
     codex = os.environ.get('CODEX_HOME') or os.path.join(home, '.codex')
-    since, seen, sessions = now - DAYS * 86400, set(), []
+    since, seen, sessions = 0, set(), []  # all history
     files = [(f, 'claude_code', claude_line) for f in glob.glob(os.path.join(claude, 'projects/*/*.jsonl'))]
     for sub in ('sessions', 'archived_sessions'):
         files += [(f, 'codex', codex_line) for f in glob.glob(os.path.join(codex, sub, '**/*.jsonl'), recursive=True)]
@@ -284,7 +283,7 @@ def measure(sessions):
     inter = [s for s in sessions if not s['headless'] and s['prompts']]
     P = sorted((p[0], i, p[1]) for i, s in enumerate(inter) for p in s['prompts'])  # (time, session, text)
     n = len(P)
-    m = dict(version=VERSION, window_days=DAYS, prompts=n, sessions=len(inter),
+    m = dict(version=VERSION, window_days=round((P[-1][0] - P[0][0]) / 86400) + 1 if P else 0, prompts=n, sessions=len(inter),
              headless_sessions=sum(s['headless'] for s in sessions))
     if n < 2:
         return m, []
