@@ -155,7 +155,7 @@ def claude_line(s, d, since, seen):
     elif txt and not txt.startswith('<') and not d.get('isMeta'):
         if d.get('permissionMode'):
             s['modes'][str(d['permissionMode'])] += 1
-        s['prompts'].append((t, txt, s['last'][-300:]))
+        s['prompts'].append((t, txt, s['last'][-2000:]))
 
 
 def codex_line(s, d, since, seen):
@@ -169,7 +169,7 @@ def codex_line(s, d, since, seen):
     if p.get('type') == 'message' and p.get('role') == 'user':
         txt = text_of(p.get('content')).strip()
         if txt and not txt.startswith('<') and not txt.startswith('# AGENTS.md'):
-            s['prompts'].append((t, txt, s['last'][-300:]))
+            s['prompts'].append((t, txt, s['last'][-2000:]))
         return
     if p.get('type') == 'message' and p.get('role') != 'assistant':
         return
